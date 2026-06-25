@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SustainableIQ — Explore the SB 54 obligations</title>
+<meta name="description" content="The California SB 54 compliance workbook, live in the browser: filter 486 obligations by who they bind and how far to trust them." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#F1F3F0; --surface:#FBFCFA; --surface-2:#FFFFFF;
+    --ink:#13201B; --ink-soft:#51605A; --ink-faint:#8A968F;
+    --line:#D5DCD6; --line-soft:#E6EAE6;
+    --verified:#0C5C4C; --verified-bg:#EEF6F2;
+    --reasoned:#A8690F; --reasoned-bg:#FBF3E6;
+    --live:#BC4327; --live-bg:#FBEDE8;
+    --maxw:1180px; --r:4px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Archivo',system-ui,sans-serif; font-size:16px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:var(--verified);}
+  h1,h2,h3{margin:0; letter-spacing:-0.02em; line-height:1.1;}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 26px;}
+
+  /* header */
+  header{position:sticky; top:0; z-index:40; background:rgba(241,243,240,0.9);
+    backdrop-filter:saturate(140%) blur(10px); border-bottom:1px solid var(--line);}
+  .bar{display:flex; align-items:center; justify-content:space-between; height:60px; gap:16px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-0.03em; font-size:17px;}
+  .brand .glyph{width:20px; height:20px; flex:none; border-radius:3px;
+    background:linear-gradient(180deg,var(--verified) 0 33.33%,var(--reasoned) 33.33% 66.66%,var(--live) 66.66% 100%);}
+  .back{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); text-decoration:none;}
+  .back:hover{color:var(--ink);}
+
+  /* title block */
+  .title{padding:38px 0 22px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--verified); display:flex; align-items:center; gap:11px;}
+  .eyebrow::before{content:""; width:24px; height:1px; background:var(--verified);}
+  .title h1{font-size:clamp(26px,4vw,40px); margin:14px 0 0; max-width:20ch;}
+  .title p{color:var(--ink-soft); margin-top:12px; max-width:64ch; font-size:16.5px;}
+  .asof{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-faint); margin-top:12px; display:flex; align-items:center; gap:8px;}
+  .asof .pulse{width:7px;height:7px;border-radius:50%;background:var(--live);}
+
+  /* metric strip */
+  .mstrip{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--line);
+    border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:8px;}
+  .mstrip .m{background:var(--surface-2); padding:15px 16px;}
+  .mstrip .m .v{font-size:23px; font-weight:800; letter-spacing:-0.02em;}
+  .mstrip .m .v.g{color:var(--verified);}
+  .mstrip .m .l{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-faint); margin-top:3px; line-height:1.3;}
+  @media(max-width:820px){ .mstrip{grid-template-columns:1fr 1fr 1fr;} }
+  @media(max-width:520px){ .mstrip{grid-template-columns:1fr 1fr;} }
+
+  /* tabs */
+  .tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin-top:28px; overflow-x:auto;}
+  .tab{font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.03em; color:var(--ink-soft);
+    background:none; border:none; cursor:pointer; padding:13px 16px; border-bottom:2px solid transparent; white-space:nowrap;}
+  .tab:hover{color:var(--ink);}
+  .tab.active{color:var(--verified); border-bottom-color:var(--verified); font-weight:600;}
+  .tab .ct{color:var(--ink-faint); font-weight:400;}
+
+  .panel{display:none; padding:26px 0 70px;}
+  .panel.active{display:block;}
+
+  /* filter bar */
+  .filters{display:flex; flex-wrap:wrap; gap:14px 22px; align-items:flex-end; margin-bottom:8px;}
+  .fgroup{display:flex; flex-direction:column; gap:7px;}
+  .fgroup .flbl{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-faint);}
+  .pills{display:flex; gap:6px; flex-wrap:wrap;}
+  .pill{font-family:'IBM Plex Mono',monospace; font-size:12px; padding:6px 11px; border:1px solid var(--line);
+    border-radius:18px; background:var(--surface-2); color:var(--ink-soft); cursor:pointer; user-select:none; transition:.12s;}
+  .pill:hover{border-color:var(--ink-faint);}
+  .pill.on{color:#fff; background:var(--ink); border-color:var(--ink);}
+  .pill.on.v{background:var(--verified); border-color:var(--verified);}
+  .pill.on.r{background:var(--reasoned); border-color:var(--reasoned);}
+  .pill.on.l{background:var(--live); border-color:var(--live);}
+  .search{flex:1; min-width:220px;}
+  .search input{width:100%; font-family:'Archivo',sans-serif; font-size:14.5px; padding:10px 13px;
+    border:1px solid var(--line); border-radius:var(--r); background:var(--surface-2); color:var(--ink);}
+  .search input:focus{outline:none; border-color:var(--verified); box-shadow:0 0 0 3px rgba(12,92,76,.12);}
+  .countline{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-faint); margin:16px 0 12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  .clearbtn{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--verified); background:none; border:none; cursor:pointer; text-decoration:underline;}
+
+  /* obligation rows */
+  .ob{border:1px solid var(--line); border-left-width:4px; border-radius:7px; background:var(--surface-2);
+    padding:16px 18px; margin-bottom:10px; display:grid; grid-template-columns:200px 1fr; gap:18px;}
+  .ob.aExplicit{border-left-color:var(--verified);}
+  .ob.aInferred{border-left-color:var(--reasoned);}
+  .ob.aUnresolved{border-left-color:var(--live);}
+  .ob .meta .cite{font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--ink);}
+  .ob .meta .ids{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-faint); margin-top:4px;}
+  .ob .badges{display:flex; flex-direction:column; gap:6px; margin-top:11px;}
+  .b{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.05em; text-transform:uppercase;
+    padding:3px 8px; border-radius:3px; border:1px solid var(--line); display:inline-flex; align-items:center; gap:6px; width:fit-content;}
+  .b::before{content:""; width:5px; height:5px; border-radius:50%; background:var(--ink-faint);}
+  .b.cf-yes{color:var(--verified); border-color:var(--verified); background:var(--verified-bg);} .b.cf-yes::before{background:var(--verified);}
+  .b.cf-mon{color:var(--ink-soft);}
+  .b.cf-rev{color:var(--reasoned); border-color:var(--reasoned); background:var(--reasoned-bg);} .b.cf-rev::before{background:var(--reasoned);}
+  .b.at-Explicit{color:var(--verified);} .b.at-Explicit::before{background:var(--verified);}
+  .b.at-Inferred{color:var(--reasoned);} .b.at-Inferred::before{background:var(--reasoned);}
+  .b.at-Unresolved{color:var(--live);} .b.at-Unresolved::before{background:var(--live);}
+  .ob .body .obtext{font-size:15px; line-height:1.5; color:var(--ink);}
+  .ob .body .rp{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-faint); margin-top:9px;}
+  .ob .op{margin-top:10px; padding:10px 12px; background:var(--verified-bg); border-radius:5px; font-size:13px; color:#0a3d33; line-height:1.45;}
+  .ob .op b{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--verified); display:block; margin-bottom:3px;}
+  @media(max-width:680px){ .ob{grid-template-columns:1fr; gap:10px;} .ob .badges{flex-direction:row; flex-wrap:wrap;} }
+
+  /* pagination */
+  .pager{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:22px;}
+  .pager button{font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:8px 13px; border:1px solid var(--line);
+    border-radius:var(--r); background:var(--surface-2); color:var(--ink); cursor:pointer;}
+  .pager button:disabled{opacity:.4; cursor:default;}
+  .pager .pg{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft);}
+
+  /* calendar */
+  .cal{border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface-2);}
+  .calrow{display:grid; grid-template-columns:120px 90px 1fr; gap:14px; padding:13px 16px; border-bottom:1px solid var(--line-soft); align-items:start;}
+  .calrow:last-child{border-bottom:none;}
+  .calrow.past{background:#F7F8F6;}
+  .calrow .cd{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink); font-weight:600;}
+  .calrow .cs{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase;}
+  .calrow .cs.up{color:var(--live);} .calrow .cs.pa{color:var(--ink-faint);}
+  .calrow .ca{font-size:14px; color:var(--ink); line-height:1.45;}
+  .calrow .ty{font-family:'IBM Plex Mono',monospace; font-size:9.5px; padding:2px 6px; border:1px solid var(--line); border-radius:3px; color:var(--ink-faint); margin-left:8px;}
+  @media(max-width:600px){ .calrow{grid-template-columns:1fr; gap:5px;} }
+
+  /* key facts */
+  .kf .sec{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--verified);
+    margin:24px 0 10px; padding-bottom:7px; border-bottom:1px solid var(--line);}
+  .kf .kv{display:grid; grid-template-columns:230px 1fr; gap:16px; padding:8px 0; border-bottom:1px solid var(--line-soft); font-size:14.5px;}
+  .kf .kv .k{font-weight:600; color:var(--ink);}
+  .kf .kv .val{color:var(--ink-soft); line-height:1.5;}
+  .kf .plain{font-size:14.5px; color:var(--ink-soft); padding:6px 0; line-height:1.55;}
+  @media(max-width:600px){ .kf .kv{grid-template-columns:1fr; gap:3px;} }
+
+  /* trust cards */
+  .tcard{border:1px solid var(--line); border-left-width:5px; border-radius:8px; background:var(--surface-2); padding:18px 20px; margin-bottom:12px;}
+  .tcard.bHigh{border-left-color:var(--verified);}
+  .tcard.bModerate{border-left-color:var(--reasoned);}
+  .tcard.bCaution{border-left-color:var(--live);}
+  .tcard .th{display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+  .tcard .th .nm{font-size:17px; font-weight:700;}
+  .tcard .th .sc{font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  .tcard .th .sc.bHigh{color:var(--verified);} .tcard .th .sc.bModerate{color:var(--reasoned);} .tcard .th .sc.bCaution{color:var(--live);}
+  .tcard .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 26px; margin-top:13px;}
+  .tcard .grid .lab{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:4px;}
+  .tcard .grid p{font-size:13.5px; color:var(--ink-soft); line-height:1.45;}
+  .tcard .ha{margin-top:13px; padding-top:12px; border-top:1px solid var(--line-soft);}
+  .tcard .ha .lab{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--verified); margin-bottom:4px;}
+  .tcard .ha p{font-size:13.5px; color:var(--ink); line-height:1.45;}
+  @media(max-width:680px){ .tcard .grid{grid-template-columns:1fr;} }
+
+  /* sources */
+  .srcrow{display:grid; grid-template-columns:34px 1fr; gap:12px; padding:12px 0; border-bottom:1px solid var(--line-soft);}
+  .srcrow .num{font-family:'IBM Plex Mono',monospace; font-weight:600; color:var(--verified);}
+  .srcrow .s .nm{font-weight:600; font-size:14.5px;}
+  .srcrow .s .ti{font-size:13.5px; color:var(--ink-soft); margin:3px 0;}
+  .srcrow .s a{font-family:'IBM Plex Mono',monospace; font-size:12px; word-break:break-all;}
+  .srcrow .s .dt{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-faint);}
+
+  .disclaimer{font-size:12.5px; color:var(--ink-faint); border-top:1px solid var(--line); padding:22px 0 50px; line-height:1.55; max-width:70ch;}
+  .loading{font-family:'IBM Plex Mono',monospace; color:var(--ink-faint); padding:40px 0; text-align:center;}
+  .err{border:1px solid var(--live); border-left-width:4px; border-radius:6px; background:var(--live-bg); padding:18px; color:#7a2a18; font-size:14px; line-height:1.5;}
+  .err code{font-family:'IBM Plex Mono',monospace; background:#fff; padding:1px 5px; border-radius:3px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="glyph"></span> SustainableIQ&nbsp;<span class="mono" style="font-weight:500;color:var(--ink-faint);font-size:13px">/ explorer</span></div>
+    <a class="back" href="index.html">← back to overview</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="title">
+    <div class="eyebrow">Live workbook · the trust layer, explorable</div>
+    <h1 id="docTitle">California SB&nbsp;54 — the obligations, graded</h1>
+    <p>This is the actual compliance workbook, running in the browser: every obligation in source order, each tagged for who it binds and how far to trust the read. Filter it. This is a sample of the deliverable — the full, current, every-jurisdiction version comes with an engagement.</p>
+    <div class="asof"><span class="pulse"></span> <span id="asOf">operational layer current as of 2026-06-24</span></div>
+  </div>
+
+  <div class="mstrip" id="mstrip"></div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="ob">Obligations <span class="ct" id="obCt"></span></button>
+    <button class="tab" data-tab="cal">Operational calendar <span class="ct" id="calCt"></span></button>
+    <button class="tab" data-tab="kf">Key facts &amp; pathways</button>
+    <button class="tab" data-tab="trust">Trust ratings</button>
+    <button class="tab" data-tab="src">Sources <span class="ct" id="srcCt"></span></button>
+  </div>
+
+  <!-- OBLIGATIONS -->
+  <section class="panel active" id="panel-ob">
+    <div class="filters">
+      <div class="fgroup">
+        <span class="flbl">Who it binds</span>
+        <div class="pills" id="cfPills">
+          <span class="pill on" data-cf="all">All</span>
+          <span class="pill v" data-cf="yes">Producer / PRO</span>
+          <span class="pill" data-cf="mon">Monitor only</span>
+          <span class="pill r" data-cf="rev">Needs review</span>
+        </div>
+      </div>
+      <div class="fgroup">
+        <span class="flbl">Attribution / trust</span>
+        <div class="pills" id="atPills">
+          <span class="pill on" data-at="all">All</span>
+          <span class="pill v" data-at="Explicit">Explicit</span>
+          <span class="pill r" data-at="Inferred">Inferred</span>
+          <span class="pill l" data-at="Unresolved">Unresolved</span>
+        </div>
+      </div>
+      <div class="fgroup search">
+        <span class="flbl">Search</span>
+        <input id="q" type="search" placeholder="Search obligations, citations, actors…" />
+      </div>
+    </div>
+    <div class="countline">
+      <span id="count"></span>
+      <button class="clearbtn" id="clear" style="display:none">clear filters</button>
+    </div>
+    <div id="obList"><div class="loading">Loading obligations…</div></div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="panel" id="panel-cal">
+    <div class="cal" id="calList"></div>
+  </section>
+
+  <!-- KEY FACTS -->
+  <section class="panel" id="panel-kf">
+    <div class="kf" id="kfList"></div>
+  </section>
+
+  <!-- TRUST -->
+  <section class="panel" id="panel-trust">
+    <p style="color:var(--ink-soft); margin-bottom:18px; max-width:64ch;">How far to lean on each part of this workbook — the same self-declared confidence we ship with every deliverable.</p>
+    <div id="trustList"></div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="panel" id="panel-src">
+    <div id="srcList"></div>
+  </section>
+
+  <div class="disclaimer">
+    Compliance-support intelligence, not legal advice. SB 54 obligations turn on CalRecycle's implementing regulations and Circular Action Alliance program rules, both evolving and under active litigation. Engage qualified counsel before acting on any position. · Built on static files served by GitHub Pages — this view reads JSON converted from the source workbook.
+  </div>
+</div>
+
+<script>
+const DATA = {};
+const FILES = ["meta","checklist","calendar","trust","sources","pathways"];
+const state = { cf:"all", at:"all", q:"", page:1, pageSize:20, filtered:[] };
+
+async function boot(){
+  try{
+    await Promise.all(FILES.map(async f=>{
+      const res = await fetch("data/"+f+".json");
+      if(!res.ok) throw new Error(f);
+      DATA[f] = await res.json();
+    }));
+  }catch(e){
+    document.getElementById("obList").innerHTML =
+      '<div class="err"><strong>Couldn\'t load the workbook data.</strong> This page reads JSON files and must be served over <em>http</em>, not opened as a <code>file://</code> path. Run a local server from the <code>app</code> folder — e.g. <code>python -m http.server 5500</code> — then open <code>http://localhost:5500/explore.html</code>.</div>';
+    return;
+  }
+  renderMeta(); renderObligations(); renderCalendar(); renderKeyFacts(); renderTrust(); renderSources();
+  wireTabs(); wireFilters();
+}
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]); }
+
+/* ---- meta strip ---- */
+function renderMeta(){
+  const m = DATA.meta||{};
+  document.getElementById("docTitle").textContent = "California SB 54 — the obligations, graded";
+  if(m.asOf) document.getElementById("asOf").textContent = "operational layer current as of "+m.asOf;
+  const cells = [
+    {v:m.obligations, l:"operative obligations", g:true},
+    {v:m.companyFacing, l:"bind the producer / PRO", g:true},
+    {v:m.agreedShallCount, l:"obligation count both models agreed on"},
+    {v:m.operationalRows, l:"mapped to a 2026 action"},
+    {v:m.lawsuits, l:"active lawsuits tracked"},
+  ];
+  document.getElementById("mstrip").innerHTML = cells.map(c=>
+    `<div class="m"><div class="v ${c.g?"g":""}">${esc(c.v)}</div><div class="l">${esc(c.l)}</div></div>`).join("");
+  document.getElementById("obCt").textContent = "("+(DATA.checklist||[]).length+")";
+  document.getElementById("calCt").textContent = "("+(DATA.calendar||[]).length+")";
+  document.getElementById("srcCt").textContent = "("+(DATA.sources||[]).length+")";
+}
+
+/* ---- obligations ---- */
+function cfClass(v){ if(/^Yes/.test(v)) return "yes"; if(v==="Monitor only") return "mon"; return "rev"; }
+function cfLabel(v){ if(/^Yes/.test(v)) return "Producer / PRO"; if(v==="Monitor only") return "Monitor only"; return "Needs review"; }
+function atKey(v){ if(/Explicit/.test(v)) return "Explicit"; if(/Inferred/.test(v)) return "Inferred"; return "Unresolved"; }
+
+function applyFilters(){
+  const q = state.q.trim().toLowerCase();
+  state.filtered = (DATA.checklist||[]).filter(o=>{
+    if(state.cf!=="all"){
+      const k = cfClass(o.companyFacing);
+      if(state.cf!==k) return false;
+    }
+    if(state.at!=="all" && atKey(o.attribution)!==state.at) return false;
+    if(q){
+      const hay = (o.obligation+" "+o.citation+" "+o.actor+" "+o.responsibleParty+" "+o.operationalAction).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+  state.page = 1;
+}
+
+function renderObligations(){
+  applyFilters();
+  drawPage();
+}
+function drawPage(){
+  const total = (DATA.checklist||[]).length;
+  const f = state.filtered;
+  const start = (state.page-1)*state.pageSize;
+  const slice = f.slice(start, start+state.pageSize);
+  const list = document.getElementById("obList");
+  if(!f.length){ list.innerHTML = '<div class="loading">No obligations match these filters.</div>'; }
+  else list.innerHTML = slice.map(o=>{
+    const at = atKey(o.attribution);
+    const cf = cfClass(o.companyFacing);
+    const op = (o.operationalAction && o.operationalAction!=="—")
+      ? `<div class="op"><b>2026 action</b>${esc(o.operationalAction)}</div>` : "";
+    return `<div class="ob a${at}">
+      <div class="meta">
+        <div class="cite">${esc(o.citation||"—")}</div>
+        <div class="ids">${esc(o.reqId||"")}</div>
+        <div class="badges">
+          <span class="b cf-${cf}">${esc(cfLabel(o.companyFacing))}</span>
+          <span class="b at-${at}">${esc(at)}</span>
+        </div>
+      </div>
+      <div class="body">
+        <div class="obtext">${esc(o.obligation)}</div>
+        ${o.responsibleParty?`<div class="rp">Responsible: ${esc(o.responsibleParty)}${o.reqType?" · "+esc(o.reqType):""}</div>`:""}
+        ${op}
+      </div>
+    </div>`;
+  }).join("");
+
+  const filtered = f.length;
+  const ci = document.getElementById("count");
+  const showing = filtered ? `${start+1}–${Math.min(start+state.pageSize,filtered)}` : "0";
+  ci.textContent = `Showing ${showing} of ${filtered} filtered · ${total} total`;
+  document.getElementById("clear").style.display = (state.cf!=="all"||state.at!=="all"||state.q) ? "inline" : "none";
+
+  // pager
+  const pages = Math.max(1, Math.ceil(filtered/state.pageSize));
+  const pg = document.getElementById("pager");
+  if(filtered<=state.pageSize){ pg.innerHTML=""; return; }
+  pg.innerHTML = `<button id="prev" ${state.page<=1?"disabled":""}>← prev</button>
+    <span class="pg">page ${state.page} / ${pages}</span>
+    <button id="next" ${state.page>=pages?"disabled":""}>next →</button>`;
+  pg.querySelector("#prev").onclick=()=>{ if(state.page>1){state.page--; drawPage(); scrollTabTop();} };
+  pg.querySelector("#next").onclick=()=>{ if(state.page<pages){state.page++; drawPage(); scrollTabTop();} };
+}
+function scrollTabTop(){ document.getElementById("tabs").scrollIntoView({behavior:"smooth", block:"start"}); }
+
+/* ---- calendar ---- */
+function renderCalendar(){
+  const rows = DATA.calendar||[];
+  document.getElementById("calList").innerHTML = rows.map(r=>{
+    const past = (r.status||"").toLowerCase()==="past";
+    return `<div class="calrow ${past?"past":""}">
+      <div class="cd">${esc(r.date)}</div>
+      <div class="cs ${past?"pa":"up"}">${esc(r.status)}${r.type?`<span class="ty">${esc(r.type)}</span>`:""}</div>
+      <div class="ca">${esc(r.action)}${r.who?` <span style="color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:11px">· ${esc(r.who)}</span>`:""}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ---- key facts (sectioned) ---- */
+function renderKeyFacts(){
+  const rows = DATA.pathways||[];
+  let html = "";
+  rows.forEach((row,i)=>{
+    const c = row.map(x=>String(x||"").trim());
+    const filled = c.filter(Boolean);
+    if(!filled.length) return;
+    if(i<=1 && filled.length===1) return; // skip sheet title/subtitle
+    // section header: only first cell filled and short-ish, looks like a heading
+    if(filled.length===1 && c[0] && c[0].length<70 && c[0]===c[0].replace(/[.]$/,'') ){
+      html += `<div class="sec">${esc(c[0])}</div>`;
+    } else if(c[0] && c[1]){
+      html += `<div class="kv"><div class="k">${esc(c[0])}</div><div class="val">${esc(c.slice(1).filter(Boolean).join("  ·  "))}</div></div>`;
+    } else {
+      html += `<div class="plain">${esc(filled.join("  "))}</div>`;
+    }
+  });
+  document.getElementById("kfList").innerHTML = html;
+}
+
+/* ---- trust ---- */
+function renderTrust(){
+  const rows = DATA.trust||[];
+  document.getElementById("trustList").innerHTML = rows.map(t=>{
+    const band = (t.band||"").replace(/[^A-Za-z]/g,"");
+    return `<div class="tcard b${band}">
+      <div class="th"><div class="nm">${esc(t.sheet)}</div><div class="sc b${band}">${esc(t.score)} / 10 · ${esc(t.band)}</div></div>
+      <div class="grid">
+        <div><div class="lab">How it was created</div><p>${esc(t.howCreated)}</p></div>
+        <div><div class="lab">Main risks of error</div><p>${esc(t.risks)}</p></div>
+        <div><div class="lab">Pros</div><p>${esc(t.pros)}</p></div>
+        <div><div class="lab">Cons / limits</div><p>${esc(t.cons)}</p></div>
+      </div>
+      <div class="ha"><div class="lab">What a human must do</div><p>${esc(t.humanAction)}</p></div>
+    </div>`;
+  }).join("");
+}
+
+/* ---- sources ---- */
+function renderSources(){
+  const rows = DATA.sources||[];
+  document.getElementById("srcList").innerHTML = rows.map(s=>
+    `<div class="srcrow"><div class="num">${esc(s.n)}</div><div class="s">
+      <div class="nm">${esc(s.source)}</div>
+      <div class="ti">${esc(s.title)}</div>
+      ${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:""}
+      <div class="dt">${esc(s.date)}</div>
+    </div></div>`).join("");
+}
+
+/* ---- tabs + filters ---- */
+function wireTabs(){
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      document.getElementById("panel-"+t.dataset.tab).classList.add("active");
+    };
+  });
+}
+function wireFilters(){
+  document.getElementById("cfPills").addEventListener("click",e=>{
+    const p=e.target.closest(".pill"); if(!p) return;
+    document.querySelectorAll("#cfPills .pill").forEach(x=>x.classList.remove("on"));
+    p.classList.add("on"); state.cf=p.dataset.cf; renderObligations();
+  });
+  document.getElementById("atPills").addEventListener("click",e=>{
+    const p=e.target.closest(".pill"); if(!p) return;
+    document.querySelectorAll("#atPills .pill").forEach(x=>x.classList.remove("on"));
+    p.classList.add("on"); state.at=p.dataset.at; renderObligations();
+  });
+  let deb;
+  document.getElementById("q").addEventListener("input",e=>{
+    clearTimeout(deb); deb=setTimeout(()=>{ state.q=e.target.value; renderObligations(); },160);
+  });
+  document.getElementById("clear").onclick=()=>{
+    state.cf="all"; state.at="all"; state.q=""; document.getElementById("q").value="";
+    document.querySelectorAll("#cfPills .pill,#atPills .pill").forEach(x=>x.classList.remove("on"));
+    document.querySelector('#cfPills .pill[data-cf="all"]').classList.add("on");
+    document.querySelector('#atPills .pill[data-at="all"]').classList.add("on");
+    renderObligations();
+  };
+}
+
+boot();
+</script>
+</body>
+</html>

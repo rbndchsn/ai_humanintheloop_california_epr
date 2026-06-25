@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SustainableIQ — Human-in-the-Loop Services for Sustainability</title>
+<meta name="description" content="Sustainability-regulation intelligence built by two independent AI models, cross-checked and adjudicated by people — with every finding graded for how far you can trust it." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#F1F3F0; --surface:#FBFCFA; --surface-2:#FFFFFF;
+    --ink:#13201B; --ink-soft:#51605A; --ink-faint:#8A968F;
+    --line:#D5DCD6; --line-soft:#E6EAE6;
+    --verified:#0C5C4C; --verified-ink:#0E7C66;
+    --reasoned:#A8690F; --live:#BC4327;
+    --dark:#0F1E19; --dark-surface:#16302A; --dark-line:#2A453D; --dark-faint:#8FA89E;
+    --maxw:1140px;
+    --r:4px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Archivo',system-ui,sans-serif; font-size:17px; line-height:1.55;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  h1,h2,h3{margin:0; font-weight:700; letter-spacing:-0.02em; line-height:1.05;}
+  p{margin:0;}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 28px;}
+
+  /* ---------- trust tag (the signature: the page rates its own claims) ---------- */
+  .tag{
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:500;
+    letter-spacing:0.06em; text-transform:uppercase;
+    padding:3px 8px 3px 7px; border:1px solid var(--line);
+    border-left-width:3px; border-radius:2px; background:var(--surface-2);
+    color:var(--ink-soft); white-space:nowrap; vertical-align:middle;
+  }
+  .tag::before{content:""; width:5px; height:5px; border-radius:50%;}
+  .tag.verified{border-left-color:var(--verified);} .tag.verified::before{background:var(--verified);}
+  .tag.reasoned{border-left-color:var(--reasoned);} .tag.reasoned::before{background:var(--reasoned);}
+  .tag.live{border-left-color:var(--live);} .tag.live::before{background:var(--live);}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:50; background:rgba(241,243,240,0.82);
+    backdrop-filter:saturate(140%) blur(10px); border-bottom:1px solid var(--line);
+  }
+  .bar{display:flex; align-items:center; justify-content:space-between; height:62px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-0.03em; font-size:18px;}
+  .brand .glyph{
+    width:22px; height:22px; flex:none; border-radius:3px;
+    background:
+      linear-gradient(180deg, var(--verified) 0 33.33%, var(--reasoned) 33.33% 66.66%, var(--live) 66.66% 100%);
+  }
+  .brand small{font-weight:500; color:var(--ink-faint);}
+  nav.links{display:flex; gap:26px; align-items:center;}
+  nav.links a{font-size:13.5px; font-weight:500; color:var(--ink-soft); text-decoration:none;}
+  nav.links a:hover{color:var(--ink);}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer;
+    font-family:'Archivo',sans-serif; font-size:14px; font-weight:600;
+    padding:10px 17px; border-radius:var(--r); border:1px solid var(--ink);
+    background:var(--ink); color:var(--paper); text-decoration:none; transition:transform .12s ease, background .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn.ghost{background:transparent; color:var(--ink); border-color:var(--line);}
+  .btn.ghost:hover{border-color:var(--ink);}
+  .btn.on-dark{background:var(--paper); color:var(--ink); border-color:var(--paper);}
+  @media(max-width:780px){ nav.links{display:none;} }
+
+  /* ---------- hero ---------- */
+  .hero{padding:84px 0 64px; position:relative; overflow:hidden;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:500;
+    letter-spacing:0.16em; text-transform:uppercase; color:var(--verified);
+    display:flex; align-items:center; gap:12px;
+  }
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--verified); display:inline-block;}
+  .hero h1{
+    font-size:clamp(38px,6.2vw,72px); margin:22px 0 0; max-width:14ch;
+  }
+  .hero h1 .em{color:var(--verified);}
+  .lede{font-size:clamp(17px,2vw,21px); color:var(--ink-soft); max-width:54ch; margin:24px 0 0; line-height:1.5;}
+  .hero-cta{display:flex; gap:14px; flex-wrap:wrap; margin-top:34px;}
+  .legend{
+    margin-top:48px; border:1px solid var(--line); border-radius:8px; background:var(--surface);
+    display:grid; grid-template-columns:repeat(3,1fr);
+  }
+  .legend .lg{padding:18px 20px; border-right:1px solid var(--line-soft);}
+  .legend .lg:last-child{border-right:none;}
+  .legend .lg .top{display:flex; align-items:center; gap:9px; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;}
+  .legend .lg .dot{width:8px; height:8px; border-radius:50%;}
+  .legend .lg p{font-size:13.5px; color:var(--ink-soft); margin-top:8px; line-height:1.45;}
+  .lg.v .top{color:var(--verified);} .lg.v .dot{background:var(--verified);}
+  .lg.r .top{color:var(--reasoned);} .lg.r .dot{background:var(--reasoned);}
+  .lg.l .top{color:var(--live);} .lg.l .dot{background:var(--live);}
+  .stamp{
+    margin-top:18px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-faint);
+    display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  }
+  .stamp .pulse{width:7px; height:7px; border-radius:50%; background:var(--live); box-shadow:0 0 0 0 rgba(188,67,39,.5); animation:pulse 2.4s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(188,67,39,.45);}70%{box-shadow:0 0 0 7px rgba(188,67,39,0);}100%{box-shadow:0 0 0 0 rgba(188,67,39,0);}}
+  @media(max-width:680px){ .legend{grid-template-columns:1fr;} .legend .lg{border-right:none; border-bottom:1px solid var(--line-soft);} .legend .lg:last-child{border-bottom:none;} }
+
+  /* ---------- section scaffold ---------- */
+  section.block{padding:74px 0; border-top:1px solid var(--line);}
+  .kicker{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--ink-faint); display:flex; align-items:center; gap:12px; margin-bottom:18px;
+  }
+  .kicker .n{color:var(--verified);}
+  h2.head{font-size:clamp(28px,4vw,42px); max-width:18ch;}
+  .sub{font-size:18px; color:var(--ink-soft); max-width:60ch; margin-top:16px; line-height:1.5;}
+
+  /* problem */
+  .pgrid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:40px;}
+  .pcard{border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:26px;}
+  .pcard h3{font-size:19px; margin-bottom:9px;}
+  .pcard p{font-size:14.5px; color:var(--ink-soft); line-height:1.5;}
+  .pcard .ic{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-faint); letter-spacing:.08em; margin-bottom:16px;}
+  @media(max-width:740px){ .pgrid{grid-template-columns:1fr;} }
+
+  /* method / loop diagram */
+  .loop{margin-top:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden;}
+  .loop .row{display:grid; grid-template-columns:1fr 1fr 1fr; }
+  .loop .cell{padding:24px; border-right:1px solid var(--line-soft);}
+  .loop .cell:last-child{border-right:none;}
+  .loop .cell .lbl{font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint);}
+  .loop .cell h4{margin:10px 0 8px; font-size:16px; font-weight:700;}
+  .loop .cell p{font-size:13.5px; color:var(--ink-soft); line-height:1.45;}
+  .loop .mid{background:linear-gradient(180deg,#fff, #FAFCF9); border-top:1px solid var(--line-soft);}
+  .loop .verdict{padding:20px 24px; border-top:1px solid var(--line); background:var(--surface-2); display:flex; gap:22px; flex-wrap:wrap;}
+  .loop .verdict .v{display:flex; gap:11px; align-items:flex-start; max-width:46ch;}
+  .loop .verdict .v .swatch{width:10px; height:10px; border-radius:2px; margin-top:5px; flex:none;}
+  .loop .verdict .v b{font-weight:700;} .loop .verdict .v span{color:var(--ink-soft); font-size:14px;}
+  @media(max-width:740px){ .loop .row{grid-template-columns:1fr;} .loop .cell{border-right:none; border-bottom:1px solid var(--line-soft);} }
+
+  /* trust stratification object */
+  .strat{margin-top:42px; display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:center;}
+  .ladder{display:flex; flex-direction:column; gap:10px;}
+  .rung{border:1px solid var(--line); border-left-width:5px; border-radius:6px; background:var(--surface-2); padding:18px 20px;}
+  .rung .ttl{display:flex; align-items:baseline; justify-content:space-between; gap:12px;}
+  .rung .ttl strong{font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.06em; text-transform:uppercase;}
+  .rung .ttl .score{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-faint);}
+  .rung p{font-size:14px; color:var(--ink-soft); margin-top:7px; line-height:1.45;}
+  .rung.v{border-left-color:var(--verified);} .rung.v .ttl strong{color:var(--verified);}
+  .rung.r{border-left-color:var(--reasoned);} .rung.r .ttl strong{color:var(--reasoned);}
+  .rung.l{border-left-color:var(--live);} .rung.l .ttl strong{color:var(--live);}
+  .punch{border-left:3px solid var(--ink); padding:6px 0 6px 22px;}
+  .punch .big{font-size:clamp(22px,2.6vw,30px); font-weight:700; letter-spacing:-0.02em; line-height:1.18;}
+  .punch p{margin-top:14px; color:var(--ink-soft); font-size:15.5px;}
+  @media(max-width:820px){ .strat{grid-template-columns:1fr; gap:28px;} }
+
+  /* proof — dark live feed */
+  .proof{background:var(--dark); color:#EAF1EE; border-top:none;}
+  .proof .kicker{color:var(--dark-faint);} .proof .kicker .n{color:#46C7A6;}
+  .proof h2.head{color:#fff;}
+  .proof .sub{color:#B9CCC5;}
+  .feed{margin-top:40px; border:1px solid var(--dark-line); border-radius:10px; background:var(--dark-surface); overflow:hidden;}
+  .feed .fhead{display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--dark-line); font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dark-faint); letter-spacing:.06em;}
+  .feed .fhead .right{display:flex; align-items:center; gap:9px;}
+  .feed .fhead .pulse{width:7px;height:7px;border-radius:50%;background:#46C7A6;animation:pulse2 2.4s infinite;}
+  @keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(70,199,166,.5);}70%{box-shadow:0 0 0 7px rgba(70,199,166,0);}100%{box-shadow:0 0 0 0 rgba(70,199,166,0);}}
+  .feed .line{display:grid; grid-template-columns:128px 1fr auto; gap:16px; padding:15px 20px; border-bottom:1px solid var(--dark-line); align-items:center;}
+  .feed .line:last-child{border-bottom:none;}
+  .feed .line .date{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--dark-faint);}
+  .feed .line .what{font-size:14.5px; color:#E4EEEA;}
+  .feed .line .what b{color:#fff; font-weight:600;}
+  .feed .line .badge{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:2px; border:1px solid var(--dark-line); color:var(--dark-faint); white-space:nowrap;}
+  .feed .line .badge.hot{color:#FF9E7A; border-color:#5A3A2E;}
+  .metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin-top:24px; background:var(--dark-line); border:1px solid var(--dark-line); border-radius:10px; overflow:hidden;}
+  .metric{background:var(--dark-surface); padding:22px 18px;}
+  .metric .num{font-size:30px; font-weight:800; letter-spacing:-0.03em; color:#fff;}
+  .metric .num.tv{color:#46C7A6;}
+  .metric .lab{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--dark-faint); letter-spacing:.05em; margin-top:6px; line-height:1.35;}
+  @media(max-width:820px){ .metrics{grid-template-columns:1fr 1fr;} }
+  @media(max-width:560px){ .feed .line{grid-template-columns:1fr; gap:6px;} .feed .line .badge{justify-self:start;} }
+
+  /* scope */
+  .regimes{display:flex; flex-wrap:wrap; gap:10px; margin-top:34px;}
+  .chip{font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:8px 13px; border:1px solid var(--line); border-radius:20px; background:var(--surface-2); color:var(--ink-soft);}
+  .chip.is{border-color:var(--verified); color:var(--verified); background:#F0F7F4;}
+  .scopenote{margin-top:22px; font-size:14px; color:var(--ink-faint); font-family:'IBM Plex Mono',monospace;}
+
+  /* CTA + form */
+  .cta{border-top:1px solid var(--line);}
+  .ctagrid{display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:start;}
+  .ctagrid .left h2{font-size:clamp(26px,3.6vw,38px);}
+  .ctagrid .left .sub{margin-top:16px;}
+  .gate{margin-top:24px; border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:18px 20px;}
+  .gate .gtitle{display:flex; align-items:center; gap:9px; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink);}
+  .gate p{font-size:13.5px; color:var(--ink-soft); margin-top:9px; line-height:1.5;}
+  form{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:26px;}
+  .field{margin-bottom:16px;}
+  label{display:block; font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:7px;}
+  input,textarea,select{
+    width:100%; font-family:'Archivo',sans-serif; font-size:15px; color:var(--ink);
+    padding:11px 13px; border:1px solid var(--line); border-radius:var(--r); background:var(--paper);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus,textarea:focus,select:focus{outline:none; border-color:var(--verified); box-shadow:0 0 0 3px rgba(12,92,76,.12);}
+  textarea{resize:vertical; min-height:74px;}
+  .submit{width:100%; justify-content:center; padding:13px; font-size:15px; margin-top:4px;}
+  .formnote{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-faint); margin-top:14px; line-height:1.5;}
+  .result{display:none; margin-top:16px; border:1px solid var(--line); border-radius:6px; padding:16px; background:var(--surface);}
+  .result.show{display:block;}
+  .result.ok{border-left:4px solid var(--verified);}
+  .result.warn{border-left:4px solid var(--reasoned);}
+  .result.err{border-left:4px solid var(--live);}
+  .result h4{font-size:14px; margin-bottom:7px;}
+  .result p{font-size:13px; color:var(--ink-soft); line-height:1.5;}
+  .result pre{margin-top:11px; font-family:'IBM Plex Mono',monospace; font-size:11px; background:var(--ink); color:#CFE6DF; padding:12px; border-radius:4px; overflow:auto; line-height:1.5;}
+  @media(max-width:820px){ .ctagrid{grid-template-columns:1fr; gap:30px;} }
+
+  /* footer */
+  footer{border-top:1px solid var(--line); padding:46px 0 60px; color:var(--ink-soft); font-size:13.5px;}
+  .frow{display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-start;}
+  footer .brand{font-size:16px; color:var(--ink);}
+  footer .disc{max-width:62ch; line-height:1.55;}
+  footer .meta{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-faint); margin-top:18px; line-height:1.6;}
+
+  /* reveal */
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1; transform:none;}
+  @media(prefers-reduced-motion:reduce){
+    .reveal{opacity:1; transform:none; transition:none;}
+    .pulse,.stamp .pulse,.feed .fhead .pulse{animation:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="glyph" aria-hidden="true"></span> SustainableIQ&nbsp;<small class="mono">/ trust&nbsp;layer</small></div>
+    <nav class="links">
+      <a href="#problem">The problem</a>
+      <a href="#method">The method</a>
+      <a href="#trust">The trust layer</a>
+      <a href="#proof">Proof</a>
+      <a href="explore.html">Explore the workbook</a>
+      <a href="#walkthrough" class="btn ghost">Request a walkthrough</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow reveal">Human-in-the-loop services for sustainability</div>
+    <h1 class="reveal">Know the rules. And know <span class="em">how far to trust</span> the answer.</h1>
+    <p class="lede reveal">Sustainability regulation changes faster than any team can track. We produce the intelligence to keep up — built by two independent AI models, cross-checked and adjudicated by people — and every finding is graded for how far you can rely on it.</p>
+    <div class="hero-cta reveal">
+      <a href="#walkthrough" class="btn">Request a walkthrough</a>
+      <a href="#proof" class="btn ghost">See the live example →</a>
+    </div>
+
+    <div class="legend reveal" aria-label="How every finding is graded">
+      <div class="lg v"><div class="top"><span class="dot"></span> Verified</div><p>What the law literally says. Extracted by two independent models, reconciled to an exact count.</p></div>
+      <div class="lg r"><div class="top"><span class="dot"></span> Reasoned</div><p>Our read of who's obligated and what's in scope. Shown as judgment — never dressed up as fact.</p></div>
+      <div class="lg l"><div class="top"><span class="dot"></span> Live</div><p>Deadlines, the administering body, active litigation. Most useful, fastest-moving — correct as of a date we show.</p></div>
+    </div>
+    <div class="stamp reveal"><span class="pulse"></span> Live example below — California SB&nbsp;54 · operational layer current as of 22&nbsp;Jun&nbsp;2026</div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="block" id="problem">
+  <div class="wrap">
+    <div class="kicker reveal"><span class="n">01</span> The problem</div>
+    <h2 class="head reveal">Complexity is being written faster than anyone can read it.</h2>
+    <p class="sub reveal">Packaging EPR alone now spans seven-plus US states, the EU, India, and more — each with its own definitions, deadlines, and administering body, all moving on independent litigation and rulemaking clocks. The bottleneck isn't reading speed. It's holding hundreds of obligations to a consistent standard while they change underneath you.</p>
+    <div class="pgrid">
+      <div class="pcard reveal"><div class="ic mono">// the coordinator</div><h3>One person, six regimes</h3><p>A compliance lead can hold one or two frameworks coherently. The real job is a dozen at once. Human capacity is flat; the obligation matrix multiplies.</p></div>
+      <div class="pcard reveal"><div class="ic mono">// the treadmill</div><h3>The rules don't sit still</h3><p>A rule integrated today is wrong the moment a docket moves. Re-doing it by hand means re-reading to find what changed — a recurring tax that grinds teams down.</p></div>
+      <div class="pcard reveal"><div class="ic mono">// the cheap fix that isn't</div><h3>More hands won't fix it</h3><p>Offshoring the reading scales the cost, not the trust — there's still no way to know which parts of the output to rely on.</p></div>
+      <div class="pcard reveal"><div class="ic mono">// the other cheap fix that isn't</div><h3>Nor will pure automation</h3><p>An AI that asserts answers with no one checking has the same gap, with a worse failure mode: a confident citation that's quietly wrong, surfacing only in a filing.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section class="block" id="method">
+  <div class="wrap">
+    <div class="kicker reveal"><span class="n">02</span> The method</div>
+    <h2 class="head reveal">Two independent models. Cross-checked. A person where it counts.</h2>
+    <p class="sub reveal">We give the same source and the same task to two independent AI models, then route each model's output to the other for reconciliation. Where they agree, confidence is high. Where they diverge, that's exactly where a human looks — divergence is a map of where to spend attention, not noise.</p>
+
+    <div class="loop reveal" aria-label="The dual-model cross-validation loop">
+      <div class="row">
+        <div class="cell"><div class="lbl mono">Model A · independent</div><h4>Reads the source blind</h4><p>Extracts every binding obligation, verbatim, with its rules and terms — no sight of the other model.</p></div>
+        <div class="cell"><div class="lbl mono">Model B · independent</div><h4>Reads the same source blind</h4><p>Same task, different model, different blind spots. A fabricated citation in one rarely survives the other.</p></div>
+        <div class="cell mid"><div class="lbl mono">Human · orchestrator</div><h4>Routes, reads divergence, decides</h4><p>Returns to the source to settle every disagreement, and judges when the two have converged enough to trust.</p></div>
+      </div>
+      <div class="verdict">
+        <div class="v"><span class="swatch" style="background:var(--verified)"></span><span><b>Agreement</b> &nbsp;raises confidence. In the SB&nbsp;54 build, both models landed on the same <b>378</b> obligation-count — strong evidence the extraction was complete and nothing was invented.</span></div>
+        <div class="v"><span class="swatch" style="background:var(--live)"></span><span><b>Divergence</b> &nbsp;localizes risk. The two diverged on how lists expanded — and that pointed straight to the cause, instead of a silent error slipping through.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST LAYER -->
+<section class="block" id="trust">
+  <div class="wrap">
+    <div class="kicker reveal"><span class="n">03</span> The trust layer <span class="tag verified" style="margin-left:6px">the product</span></div>
+    <h2 class="head reveal">Every deliverable tells you how far to trust each part of it.</h2>
+    <p class="sub reveal">The output is built in three layers, ordered by how reliable each can ever be — and it says so, on every finding. This page works the same way: notice the tags. They aren't decoration; they're the discipline.</p>
+
+    <div class="strat">
+      <div class="ladder reveal">
+        <div class="rung v"><div class="ttl"><strong>Verified</strong><span class="score">trust ~9 / 10</span></div><p>The letter of the law. Two-model extraction, reconciled to a hard count. Faithful to a source you authorize — and cross-attested, not asserted by one model.</p></div>
+        <div class="rung r"><div class="ttl"><strong>Reasoned</strong><span class="score">trust ~6–7 / 10</span></div><p>Interpretation: who's obligated, what's in or out of scope, the strategic boundaries. Genuinely useful judgment — labeled as judgment, with its basis shown.</p></div>
+        <div class="rung l"><div class="ttl"><strong>Live</strong><span class="score">correct as of a date</span></div><p>The operating reality — deadlines, the PRO, active suits. Re-verified on a cadence; every claim carries the date it was last checked.</p></div>
+      </div>
+      <div class="punch reveal">
+        <div class="big">A declared 8.5 beats an undeclared 6.</div>
+        <p>A consultant's slip or an automated guess is invisible until it's a problem in a filing. Our 8.5 is visible and bounded — it tells you exactly where the soft spots are. In a domain where being wrong has legal cost, output that admits what it doesn't know is worth more than confidence that's quietly wrong.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF -->
+<section class="block proof" id="proof">
+  <div class="wrap">
+    <div class="kicker reveal"><span class="n">04</span> Proof — regime one</div>
+    <h2 class="head reveal">California SB&nbsp;54, built and kept current.</h2>
+    <p class="sub reveal">Our first unit off the line: a producer-side compliance workbook for California's packaging-EPR law — the full statute extracted, classified, and tied to the live program. Here's the operating reality it tracks, as of today.</p>
+
+    <div class="feed reveal" aria-label="SB 54 operational timeline, current">
+      <div class="fhead"><span>SB&nbsp;54 · operational + litigation feed</span><span class="right"><span class="pulse"></span> as of 22&nbsp;Jun&nbsp;2026</span></div>
+      <div class="line"><span class="date">01 May 2026</span><span class="what"><b>Permanent regulations</b> effective (Title 14 CCR, Ch. 11.1); PEPRS portal live.</span><span class="badge">verified</span></div>
+      <div class="line"><span class="date">01 Jun 2026</span><span class="what"><b>Producer registration</b> deadline — join the PRO, file independently, or claim exemption.</span><span class="badge">verified</span></div>
+      <div class="line"><span class="date">02 Jun 2026</span><span class="what"><b>NGO suit filed</b> — NRDC, Californians Against Waste &amp; Oceana; pushes for <em>stricter</em> rules.</span><span class="badge hot">live</span></div>
+      <div class="line"><span class="date">15 Jun 2026</span><span class="what"><b>CAA program plan</b> filed — 2027 budget up to $1.87B; comment open to 14 Aug.</span><span class="badge">live</span></div>
+      <div class="line"><span class="date">22 Jun 2026</span><span class="what"><b>Federal suit filed</b> — 17-state coalition + NAW move to <em>block enforcement</em> (No. 2:26-at-01047).</span><span class="badge hot">live</span></div>
+      <div class="line"><span class="date">01 Jan 2027</span><span class="what"><b>Full implementation</b> — program fees begin; sales-restriction enforcement starts.</span><span class="badge">verified</span></div>
+    </div>
+
+    <div class="metrics reveal">
+      <div class="metric"><div class="num tv">486</div><div class="lab mono">operative obligations<br/>extracted, in source order</div></div>
+      <div class="metric"><div class="num tv">378</div><div class="lab mono">obligation count<br/>both models agreed on</div></div>
+      <div class="metric"><div class="num">$9.4–17B</div><div class="lab mono">projected 5-year<br/>program cost in scope</div></div>
+      <div class="metric"><div class="num" style="color:#FF9E7A">2</div><div class="lab mono">active lawsuits<br/>tracked, both directions</div></div>
+    </div>
+
+    <div class="reveal" style="margin-top:28px">
+      <a href="explore.html" class="btn on-dark">Explore the live workbook →</a>
+      <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dark-faint); margin-left:14px">Filter all 486 obligations by who they bind and how far to trust each one.</span>
+    </div>
+  </div>
+</section>
+
+<!-- SCOPE -->
+<section class="block" id="scope">
+  <div class="wrap">
+    <div class="kicker reveal"><span class="n">05</span> The category</div>
+    <h2 class="head reveal">EPR packaging is regime one — not the whole map.</h2>
+    <p class="sub reveal">The same method runs any sustainability rule with the same shape: high complexity, perishable, with a legal cost to being wrong. One trustworthy machine, every framework, each finding declaring its own confidence.</p>
+    <div class="regimes reveal">
+      <span class="chip is">California SB 54 ✓</span>
+      <span class="chip">Oregon EPR</span>
+      <span class="chip">Colorado EPR</span>
+      <span class="chip">Minnesota EPR</span>
+      <span class="chip">Maine EPR</span>
+      <span class="chip">Maryland EPR</span>
+      <span class="chip">Washington EPR</span>
+      <span class="chip">EU PPWR</span>
+      <span class="chip">EU CSRD</span>
+      <span class="chip">EU EUDR</span>
+      <span class="chip">India EPR</span>
+      <span class="chip">SB 253 / 261</span>
+    </div>
+    <p class="scopenote mono">// one method · many regimes · the parameters change, the trust layer doesn't</p>
+  </div>
+</section>
+
+<!-- CTA + LIVE WRITE -->
+<section class="block cta" id="walkthrough">
+  <div class="wrap">
+    <div class="ctagrid">
+      <div class="left">
+        <div class="kicker reveal"><span class="n">06</span> Request a walkthrough</div>
+        <h2 class="reveal">See your jurisdictions, graded.</h2>
+        <p class="sub reveal">Tell us what you're tracking. We'll walk you through the SB&nbsp;54 build and what the same method produces for the regimes on your desk.</p>
+        <div class="gate reveal">
+          <div class="gtitle"><span class="tag live" style="border:none;padding:0;background:none;color:var(--live)">●</span> What happens to this request</div>
+          <p>Your request lands in a <strong>review inbox</strong> — recorded as a timestamped git commit, with a full audit trail. Nothing you or anyone submits is ever auto-published; a person reviews every entry before it goes anywhere. It's the same trust-gate we sell, running underneath this page.</p>
+        </div>
+      </div>
+      <div class="right">
+        <form id="walkForm" autocomplete="on">
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" required placeholder="Jane Okafor" /></div>
+          <div class="field"><label for="org">Organization</label><input id="org" name="org" type="text" required placeholder="Company or firm" /></div>
+          <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required placeholder="jane@company.com" /></div>
+          <div class="field"><label for="tracking">What are you tracking?</label><textarea id="tracking" name="tracking" placeholder="e.g. California SB 54 + EU PPWR; ~1,200 SKUs; unsure where we're obligated"></textarea></div>
+          <button type="submit" class="btn submit">Send to the review inbox →</button>
+          <div class="formnote">No tracking pixels. Submission writes one JSON record to a public, forkable data repo — inbox only, never published.</div>
+          <div class="result" id="result" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div>
+      <div class="brand"><span class="glyph" aria-hidden="true" style="display:inline-block"></span> SustainableIQ</div>
+      <p class="disc" style="margin-top:14px">Compliance-support intelligence, not legal advice. Findings turn on regulations and program rules that evolve and are under active litigation. Engage qualified counsel before acting on any position.</p>
+      <p class="meta mono">Built on static HTML/CSS/JS · served by GitHub Pages · every approved entry a git commit you can inspect.<br/>Author: Robin · © 2026 SustainableIQ</p>
+    </div>
+    <div style="text-align:right">
+      <a href="#walkthrough" class="btn ghost">Request a walkthrough</a>
+    </div>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script>
+/* =====================================================================
+   Live inbox write — the appendRecord pattern (read-modify-write on a
+   JSON array in a SEPARATE data repo, via a fine-grained scoped token).
+   The token's entire blast radius is "edit files in one inbox repo".
+   Fail-soft: a write error never blocks the page. Nothing auto-publishes.
+   ===================================================================== */
+(function(){
+  var CFG = window.SIQ_CONFIG || {};
+  var configured = CFG.GITHUB_TOKEN && CFG.GITHUB_TOKEN.indexOf("REPLACE_") !== 0
+                   && CFG.DATA_REPO && CFG.DATA_REPO.indexOf("your-account") !== 0;
+
+  function showResult(kind, title, html){
+    var el = document.getElementById("result");
+    el.className = "result show " + kind;
+    el.innerHTML = "<h4>"+title+"</h4>" + html;
+  }
+
+  async function appendRecord(file, newEntry){
+    var api = "https://api.github.com/repos/"+CFG.DATA_REPO+"/contents/"+file;
+    var headers = { "Authorization":"Bearer "+CFG.GITHUB_TOKEN, "Accept":"application/vnd.github+json" };
+    var arr = [], sha;
+    var cur = await fetch(api+"?ref="+(CFG.BRANCH||"main"), { headers:headers });
+    if (cur.ok){
+      var d = await cur.json();
+      sha = d.sha;
+      try { arr = JSON.parse(decodeURIComponent(escape(atob(d.content)))); } catch(e){ arr = []; }
+      if(!Array.isArray(arr)) arr = [];
+    }
+    arr.push(newEntry);
+    var body = {
+      message: "walkthrough request "+new Date().toISOString(),
+      content: btoa(unescape(encodeURIComponent(JSON.stringify(arr,null,2)))),
+      branch: CFG.BRANCH||"main"
+    };
+    if(sha) body.sha = sha;
+    var res = await fetch(api, { method:"PUT", headers:headers, body:JSON.stringify(body) });
+    return res.ok;
+  }
+
+  var form = document.getElementById("walkForm");
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var btn = form.querySelector("button[type=submit]");
+    var record = {
+      name: form.name.value.trim(),
+      organization: form.org.value.trim(),
+      email: form.email.value.trim(),
+      tracking: form.tracking.value.trim(),
+      timestamp: new Date().toISOString(),
+      source: "trust-layer-demo"
+    };
+
+    if(!configured){
+      // Demo mode: no token wired yet. Show exactly what WOULD be committed.
+      showResult("warn","Captured — demo mode",
+        "<p>This build isn't wired to a token yet, so nothing was sent. With a scoped token in <code>config.js</code>, this exact record commits to your inbox repo:</p>"
+        + "<pre>"+escapeHtml(JSON.stringify(record,null,2))+"</pre>");
+      return;
+    }
+
+    btn.disabled = true; btn.textContent = "Sending…";
+    try{
+      var ok = await appendRecord(CFG.INBOX_FILE||"walkthrough_requests.json", record);
+      if(ok){
+        showResult("ok","Request received",
+          "<p>Logged to the review inbox as a timestamped commit. A person will follow up — nothing was published.</p>");
+        form.reset();
+      } else {
+        throw new Error("write failed");
+      }
+    }catch(err){
+      // Fail soft — never block the page; offer a fallback.
+      showResult("err","Couldn't reach the inbox",
+        "<p>The write didn't go through (the page still works fine). Email us directly at <strong>hello@sustainableiq.example</strong> and we'll pick it up.</p>");
+    }finally{
+      btn.disabled = false; btn.textContent = "Send to the review inbox →";
+    }
+  });
+
+  function escapeHtml(s){ return s.replace(/[&<>]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]; }); }
+})();
+
+/* ---------- scroll reveal (reduced-motion respected via CSS) ---------- */
+(function(){
+  var els = document.querySelectorAll(".reveal");
+  if(!("IntersectionObserver" in window)){ els.forEach(function(e){e.classList.add("in");}); return; }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+  }, { threshold:0.12, rootMargin:"0px 0px -8% 0px" });
+  els.forEach(function(e){ io.observe(e); });
+})();
+</script>
+</body>
+</html>
